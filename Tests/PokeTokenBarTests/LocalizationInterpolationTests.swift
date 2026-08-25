@@ -48,6 +48,7 @@ final class LocalizationInterpolationTests: XCTestCase {
             expect(lang, "claudeLimitEntry",
                    l.claudeLimitEntry(kind: "weekly_scoped", model: a), a)
             expect(lang, "limitsAccount", l.limitsAccount(a), a)
+            expect(lang, "planLeverageRow", l.planLeverageRow(plan: a, apiEquiv: b, multiple: a), a, b)
             expect(lang, "codexWindow(h)", l.codexWindow(420), "7")     // 420 min → 7 h / 420분 → 7시간
             expect(lang, "codexWindow(m)", l.codexWindow(37), "37")
             expect(lang, "percentRemaining", l.percentRemaining(a), a)

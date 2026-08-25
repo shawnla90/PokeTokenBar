@@ -1018,6 +1018,70 @@ final class UsageStoreTests: XCTestCase {
         XCTAssertFalse(unknown.labelsCostAsAPIEquivalent, "no limits loaded → no qualifier")
     }
 
+    /// 월 플랜 가격은 defaults 에 남고(같은 suite 의 새 스토어가 읽음), 0 은 미설정으로 돌아온다.
+    func testClaudePlanPricePersistsAcrossStores() {
+        let claude = FakeUsageProvider(id: "claude_code", displayName: "Claude Code", daily: todayDaily(1_000))
+        let first = makeStore(providers: [claude])
+        XCTAssertEqual(first.claudePlanPriceUSD, 0, "default is off")
+        first.claudePlanPriceUSD = 100
+        XCTAssertEqual(testDefaults.double(forKey: "claudePlanPriceUSD"), 100)
+
+        let second = makeStore(providers: [claude])
+        XCTAssertEqual(second.claudePlanPriceUSD, 100, "a fresh store must read the saved price")
+        second.claudePlanPriceUSD = 0
+        XCTAssertEqual(makeStore(providers: [claude]).claudePlanPriceUSD, 0)
+    }
+
+    /// 레버리지 분자는 *Claude* 의 달력-월 비용만이다 — 같은 달 Codex 달러가 얼마든 배수는 그대로.
+    /// 게이팅: 가격 0 / Free / 한도 없음 / Claude 월 집계 없음 → nil.
+    func testPlanLeverageUsesClaudeMonthCostOnlyAndGatesOnPlanAndPrice() async {
+        let claude = FakeUsageProvider(id: "claude_code", displayName: "Claude Code", daily: todayDaily(1_000, cost: 2.84))
+        claude.enrichment = ProviderEnrichment(
+            weekTotal: PeriodUsage(period: "w", totalTokens: 400_000_000, totalCost: 600),
+            monthTotal: PeriodUsage(period: "m", totalTokens: 1_783_000_000, totalCost: 2783.33),
+            periodsOK: true)
+        let codex = FakeUsageProvider(id: "codex", displayName: "Codex", daily: todayDaily(500, cost: 1))
+        codex.enrichment = ProviderEnrichment(
+            monthTotal: PeriodUsage(period: "m", totalTokens: 900_000_000, totalCost: 9_999),
+            periodsOK: true)
+
+        var maxPlan = claudeLimits(fiveHourUtil: 10)
+        maxPlan.subscriptionType = "max"
+
+        let store = makeStore(providers: [claude, codex], claude: maxPlan)
+        store.claudePlanPriceUSD = 100
+        await store.refresh(scheduleEmptyRetry: false)
+
+        XCTAssertEqual(store.monthCostTotal, 2783.33 + 9_999, accuracy: 0.001, "generic month total still sums every costing provider")
+        XCTAssertEqual(store.claudeMonthCostTotal ?? -1, 2783.33, accuracy: 0.001)
+        let lev = store.planLeverage
+        XCTAssertEqual(lev?.planPrice, 100)
+        XCTAssertEqual(lev?.apiEquivalent ?? -1, 2783.33, accuracy: 0.001, "Codex dollars must not inflate a Claude plan's leverage")
+        XCTAssertEqual(lev?.multiple ?? -1, 27.8333, accuracy: 0.001)
+
+        store.claudePlanPriceUSD = 0
+        XCTAssertNil(store.planLeverage, "clearing the price hides the row without a refresh")
+        store.claudePlanPriceUSD = 100
+
+        var freePlan = claudeLimits(fiveHourUtil: 10)
+        freePlan.subscriptionType = "free"
+        let freeStore = makeStore(providers: [claude], claude: freePlan)
+        freeStore.claudePlanPriceUSD = 100
+        await freeStore.refresh(scheduleEmptyRetry: false)
+        XCTAssertNil(freeStore.planLeverage, "Free is billed like API — no leverage")
+
+        let noLimits = makeStore(providers: [claude], claude: nil)
+        noLimits.claudePlanPriceUSD = 100
+        await noLimits.refresh(scheduleEmptyRetry: false)
+        XCTAssertNil(noLimits.planLeverage, "no plan known → nothing")
+
+        let noMonth = FakeUsageProvider(id: "claude_code", displayName: "Claude Code", daily: todayDaily(1_000, cost: 2.84))
+        let noMonthStore = makeStore(providers: [noMonth], claude: maxPlan)
+        noMonthStore.claudePlanPriceUSD = 100
+        await noMonthStore.refresh(scheduleEmptyRetry: false)
+        XCTAssertNil(noMonthStore.planLeverage, "month enrichment not loaded yet → nothing rather than 0×")
+    }
+
     func testCursorContributesZeroToTodayCostTotal() async {
         let claude = FakeUsageProvider(
             id: "claude_code", displayName: "Claude Code",

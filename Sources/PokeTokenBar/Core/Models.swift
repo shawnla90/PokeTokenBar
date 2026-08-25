@@ -238,6 +238,15 @@ struct LimitStatus: Decodable, Sendable {
         }
     }
 
+    /// 이슈 #200 항목 2 — 사용자가 설정에 적은 월 플랜 가격 대비 이번 달 API 환산 비용.
+    /// 정액 구독(`labelsCostAsAPIEquivalent`)이고 가격이 양수일 때만 의미가 있다.
+    /// 가격표를 하드코딩하지 않는다(플랜 가격은 좌석·지역별로 다르고 바뀐다).
+    func planLeverage(planPrice: Double, monthAPIEquivalent: Double?) -> PlanLeverage? {
+        guard labelsCostAsAPIEquivalent, planPrice > 0, planPrice.isFinite,
+              let monthAPIEquivalent else { return nil }
+        return PlanLeverage(planPrice: planPrice, apiEquivalent: monthAPIEquivalent)
+    }
+
     /// 계정 라벨 — "email · 조직명". 개인 플랜의 자동 생성 조직명("<email>'s Organization")은
     /// 이메일과 중복 정보라 생략한다(조직명에 이메일이 포함되는지로 판정). 이메일 없으면 nil —
     /// 조직명만으로는 어느 로그인인지 특정되지 않아 부분 라벨을 만들지 않는다.
@@ -494,6 +503,15 @@ public struct AntigravityRateLimitStatus: Decodable, Sendable {
 }
 
 // MARK: - Provider snapshot
+
+/// "플랜 $100/mo · API 환산 $2,783 · 27.8×" 한 줄의 재료. `multiple` 은 이번 달(달력 월) 기준.
+struct PlanLeverage: Sendable, Equatable {
+    /// 사용자가 설정에 입력한 월 플랜 가격(USD). 항상 > 0.
+    var planPrice: Double
+    /// 이번 달 Claude API 환산 비용(ModelPricing × tokens).
+    var apiEquivalent: Double
+    var multiple: Double { apiEquivalent / planPrice }
+}
 
 struct ProviderSnapshot: Sendable, Identifiable {
     var providerID: String

@@ -160,6 +160,19 @@ struct PopoverView: View {
                 .padding(.top, 2)
             }
 
+            // Max/Pro/Team + 설정에 월 플랜 가격이 있으면: 이번 달 API 환산 비용 ÷ 낸 돈 (#200 항목 2).
+            // 판정·계산은 스토어(PlanLeverage), 문구는 L — 뷰는 포맷만.
+            if let leverage = store.planLeverage {
+                Text(l.planLeverageRow(plan: TokenFormatter.cost(leverage.planPrice),
+                                       apiEquiv: TokenFormatter.cost(leverage.apiEquivalent),
+                                       multiple: TokenFormatter.multiple(leverage.multiple)))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+
             // 연결된 서비스가 2개 이상이면 작은 탭으로 서비스별 상세를 넘나든다
             // (합계는 위에 유지 — 상세·한도만 탭 스코프).
             if store.snapshots.count > 1 {

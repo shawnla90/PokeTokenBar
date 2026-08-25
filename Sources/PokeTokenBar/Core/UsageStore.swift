@@ -99,6 +99,10 @@ final class UsageStore {
     var floatingPetBubbleAlerts: Bool {
         didSet { defaults.set(floatingPetBubbleAlerts, forKey: "floatingPetBubbleAlerts") }
     }
+    /// 사용자가 적은 Claude 월 플랜 가격(USD). 0 = 미설정(기본, 레버리지 행 숨김). 이슈 #200 항목 2.
+    var claudePlanPriceUSD: Double {
+        didSet { defaults.set(claudePlanPriceUSD, forKey: "claudePlanPriceUSD") }
+    }
     var disableKeychainAccess: Bool {
         didSet {
             defaults.set(disableKeychainAccess, forKey: "disableKeychainAccess")   // 저장 누락이던 기존 버그 — 재시작 후 풀렸음
@@ -257,6 +261,21 @@ final class UsageStore {
     /// The plan lives on official Claude limits; this does not branch generic
     /// totals on `providerID` (provider-extension rule).
     var labelsCostAsAPIEquivalent: Bool { limits?.labelsCostAsAPIEquivalent == true }
+
+    /// Claude 의 이번 달(달력 월) API 환산 비용. 스냅샷이 없거나 월 집계가 아직 없으면 nil.
+    /// 플랜 가격은 *Claude* 플랜이므로 레버리지 분자도 Claude 만 — 다른 프로바이더 달러를 섞으면
+    /// 배수가 틀린다. 공식 한도처럼 Claude 전용 기능이라 `providerID` 분기가 허용되는 경로이며,
+    /// 범용 today/week/month 합계는 건드리지 않는다.
+    var claudeMonthCostTotal: Double? {
+        costingSnapshots.first { $0.providerID == "claude_code" }?.monthTotal?.totalCost
+    }
+
+    /// 팝오버 레버리지 행 재료. Max/Pro/Team 이고 가격이 설정돼 있고 Claude 월 비용이 있을 때만.
+    /// 라벨은 Keychain 에 *지금* 실린 계정의 플랜을 따른다 — 같은 루트에서 계정을 바꿔 쓴 이력은
+    /// 구분하지 않는다(#201 범위).
+    var planLeverage: PlanLeverage? {
+        limits?.planLeverage(planPrice: claudePlanPriceUSD, monthAPIEquivalent: claudeMonthCostTotal)
+    }
 
     var todayCostTotal: Double {
         let todayKey = LocalUsageReader.todayKey()
@@ -490,6 +509,7 @@ final class UsageStore {
         floatingPetEnabled = d.object(forKey: "floatingPetEnabled") as? Bool ?? false
         floatingPetSize = d.object(forKey: "floatingPetSize") as? Double ?? 96
         floatingPetBubbleAlerts = d.object(forKey: "floatingPetBubbleAlerts") as? Bool ?? true
+        claudePlanPriceUSD = d.object(forKey: "claudePlanPriceUSD") as? Double ?? 0
         disableKeychainAccess = d.object(forKey: "disableKeychainAccess") as? Bool ?? false
 
         reschedule()

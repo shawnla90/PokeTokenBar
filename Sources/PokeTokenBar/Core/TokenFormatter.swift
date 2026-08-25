@@ -43,8 +43,27 @@ enum TokenFormatter {
         return String(format: "$%.1fK", usd / 1_000)
     }
 
+    /// 레버리지 배수: 27.83 → "27.8×", 0.5 → "0.5×". 소수 1자리 고정 — 캡션 폭 안에서 안정.
+    static func multiple(_ value: Double) -> String {
+        String(format: "%.1f×", value)
+    }
+
+    /// 설정의 "월 플랜 가격" 입력 파서. `$`, 천 단위 콤마, 공백은 무시하고 양의 유한수만 받는다.
+    /// 빈 문자열·문자·0·음수·nan → nil (= 기능 꺼짐). 지역 통화 서식은 의도적으로 안 탄다 —
+    /// `cost()` 가 `$%.2f` 로 고정돼 있으므로 입력도 같은 관례.
+    static func parsePlanPrice(_ raw: String) -> Double? {
+        let cleaned = raw.filter { !$0.isWhitespace && $0 != "$" && $0 != "," }
+        guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite, value > 0 else { return nil }
+        return value
+    }
+
     static func percent(_ value: Double) -> String {
         value == value.rounded() ? String(format: "%.0f%%", value) : String(format: "%.1f%%", value)
+    }
+
+    /// 설정 필드 재표시용: 100 → "100", 19.99 → "19.99" (소수 2자리까지, 끝 0 제거).
+    static func trimmedDecimal(_ value: Double) -> String {
+        trim(value, decimals: 2)
     }
 
     private static func trim(_ value: Double, decimals: Int) -> String {

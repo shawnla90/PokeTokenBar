@@ -75,7 +75,7 @@ The <b>Pokédex</b> folds every species you've owned into one cell — 24 per pa
 <td width="45%" align="center"><img src="assets/settings.png" width="300" alt="Settings"></td>
 <td width="55%" valign="middle">
 <h3>Tune it your way</h3>
-Menu-bar items, refresh interval (1–15 min or manual), launch at login, a Keychain opt-out that just hides the limits section, limit alerts with warning/critical thresholds, and companion event notifications. Full <b>KO / EN / JA</b> UI and Pokémon names.
+Menu-bar items, refresh interval (1–15 min or manual), launch at login, a Keychain opt-out that just hides the limits section, limit alerts with warning/critical thresholds, companion event notifications, and an optional monthly plan price that turns Max/Pro/Team cost figures into a leverage multiple. Full <b>KO / EN / JA</b> UI and Pokémon names.
 </td>
 </tr>
 <tr>
@@ -101,6 +101,7 @@ The tokens you've already used are your currency. Spend them in the new <b>Shop<
 - **Per-service tabs** — when two or more of Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, and Pi Agent are detected, compact tabs switch between them; today's total stays combined.
 - **Official limits** — Claude, Codex & Antigravity 5-hour / weekly utilization with reset countdowns, right under today's numbers.
 - **Burn-rate forecast** — projects when the current 5h window hits 100%.
+- **Plan leverage** — on Max/Pro/Team, cost figures are labelled API-equivalent; enter your monthly plan price (Settings → Advanced) and the popover adds `Plan $100.00/mo · API-equiv $2783.33 · 27.8×` for the calendar month. Leave the price empty to hide it.
 - **In-app updates** — one-click update check; current version shown in Settings.
 
 ## Works with

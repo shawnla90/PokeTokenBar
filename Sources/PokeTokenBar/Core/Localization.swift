@@ -28,6 +28,15 @@ struct L {
     var todayTokens: String { t("오늘 사용한 토큰", "Today's tokens", "本日のトークン", "Tokens de hoy", "Tokens du jour", "Tokens de hoje") }
     var thisWeek: String { t("이번 주", "This week", "今週", "Esta semana", "Cette semaine", "Esta semana") }
     var thisMonth: String { t("이번 달", "This month", "今月", "Este mes", "Ce mois-ci", "Este mês") }
+    /// Max/Pro/Team 레버리지 행 — plan/apiEquiv 는 `TokenFormatter.cost`, multiple 은 `TokenFormatter.multiple`.
+    func planLeverageRow(plan: String, apiEquiv: String, multiple: String) -> String {
+        t("플랜 \(plan)/월 · API 환산 \(apiEquiv) · \(multiple)",
+          "Plan \(plan)/mo · API-equiv \(apiEquiv) · \(multiple)",
+          "プラン \(plan)/月 · API換算 \(apiEquiv) · \(multiple)",
+          "Plan \(plan)/mes · equiv. API \(apiEquiv) · \(multiple)",
+          "Forfait \(plan)/mois · éq. API \(apiEquiv) · \(multiple)",
+          "Plano \(plan)/mês · equiv. API \(apiEquiv) · \(multiple)")
+    }
 
     // MARK: 한도 섹션
     var limitsOfficial: String { t("한도 (공식)", "Limits (official)", "上限（公式）", "Límites (oficial)", "Limites (officiel)", "Limites (oficiais)") }
@@ -194,6 +203,16 @@ struct L {
     var warning: String { t("경고", "Warning", "警告", "Aviso", "Avertissement", "Aviso") }
     var critical: String { t("임박", "Critical", "切迫", "Crítico", "Critique", "Crítico") }
     var aggregationNote: String { t("토큰 집계 기준: totalTokens (input + output + cache, 로컬 날짜)", "Token basis: totalTokens (input + output + cache, local date)", "集計基準: totalTokens (input + output + cache, ローカル日付)", "Base de cálculo: totalTokens (input + output + cache, fecha local)", "Base de calcul : totalTokens (input + output + cache, date locale)", "Base de cálculo: totalTokens (input + output + cache, data local)") }
+    var planPriceLabel: String { t("월 플랜 가격 ($)", "Monthly plan price ($)", "月額プラン料金 ($)", "Precio mensual del plan ($)", "Prix mensuel du forfait ($)", "Preço mensal do plano ($)") }
+    var planPriceHint: String {
+        t("선택 사항. Max/Pro/Team 일 때 팝오버에 이번 달 API 환산 비용 대비 배수를 표시합니다. 비우면 숨김.",
+          "Optional. On Max/Pro/Team the popover shows this month's API-equivalent cost as a multiple of what you pay. Leave empty to hide.",
+          "任意。Max/Pro/Team の場合、今月のAPI換算コストを支払額に対する倍率でポップオーバーに表示します。空欄で非表示。",
+          "Opcional. En Max/Pro/Team el popover muestra el coste equivalente en API de este mes como múltiplo de lo que pagas. Déjalo vacío para ocultarlo.",
+          "Facultatif. Sur Max/Pro/Team, le popover affiche le coût équivalent API du mois en multiple de ce que vous payez. Laissez vide pour masquer.",
+          "Opcional. No Max/Pro/Team o painel mostra o custo equivalente em API deste mês como múltiplo do que você paga. Deixe vazio para ocultar.")
+    }
+    var planPricePlaceholder: String { t("예: 100", "e.g. 100", "例: 100", "p. ej. 100", "ex. 100", "ex.: 100") }
     var customScanProviderLabel: String { t("프로바이더", "Provider", "プロバイダー", "Proveedor", "Fournisseur", "Provedor") }
     var customScanRootsLabel: String { t("추가 스캔 폴더", "Additional scan folders", "追加スキャンフォルダ", "Carpetas de escaneo adicionales", "Dossiers d'analyse supplémentaires", "Pastas extras para escanear") }
     var customScanRootsHint: String {

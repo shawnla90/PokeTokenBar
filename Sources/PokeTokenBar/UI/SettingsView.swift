@@ -26,6 +26,9 @@ struct SettingsView: View {
     @State private var customScanMatchTask: Task<Void, Never>?
     @State private var customScanMatchGeneration = 0
     @FocusState private var customScanFocused: Bool
+    /// 월 플랜 가격 초안 — 스캔 폴더와 같은 draft/commit 패턴(키 입력마다 defaults 에 쓰지 않는다).
+    @State private var planPriceDraft = ""
+    @FocusState private var planPriceFocused: Bool
     private var l: L { companion.l }
 
     private var isBundledApp: Bool { AppEnv.isBundledApp }
@@ -407,6 +410,25 @@ struct SettingsView: View {
                 }
                 Divider()
                 groupRow {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(l.planPriceLabel)
+                        Text(l.planPriceHint).font(.caption2).foregroundStyle(.tertiary)
+                    }
+                    Spacer()
+                    TextField(l.planPricePlaceholder, text: $planPriceDraft)
+                        .textFieldStyle(.roundedBorder).font(.caption)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 88)
+                        .focused($planPriceFocused)
+                        .onSubmit { commitPlanPriceDraft() }
+                }
+                .onAppear { seedPlanPriceDraft() }
+                .onDisappear { commitPlanPriceDraft() }
+                .onChange(of: planPriceFocused) { _, focused in
+                    if !focused { commitPlanPriceDraft() }
+                }
+                Divider()
+                groupRow {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(l.customScanRootsLabel)
                         Text(l.customScanRootsHint).font(.caption2).foregroundStyle(.tertiary)
@@ -533,6 +555,18 @@ struct SettingsView: View {
 
     private func commitCustomScanDraft() {
         store.setCustomScanRoots(customScanDraft, for: customScanDraftOwnerID)
+    }
+
+    /// 파싱 실패(문자·0·음수)는 0 = 꺼짐으로 저장하고 초안을 다시 채워, 잘못된 입력이 조용히 남지 않게 한다.
+    private func commitPlanPriceDraft() {
+        let parsed = TokenFormatter.parsePlanPrice(planPriceDraft) ?? 0
+        if store.claudePlanPriceUSD != parsed { store.claudePlanPriceUSD = parsed }
+        seedPlanPriceDraft()
+    }
+
+    private func seedPlanPriceDraft() {
+        let price = store.claudePlanPriceUSD
+        planPriceDraft = price > 0 ? TokenFormatter.trimmedDecimal(price) : ""
     }
 
     private func scheduleCustomScanMatchCount() {
